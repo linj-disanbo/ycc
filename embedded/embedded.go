@@ -161,8 +161,11 @@ powLimitBits = "0x1e1b6087"
 maxTxNumber = 1500          # 单块最多交易数。必须内嵌（缺失时 MaxTxNumber=0 → 同步区块 ErrManyTx）；
 
 [mver.consensus.ticket]
-coinReward = 43        # 2026-09-18 定稿：每块挖矿奖励 43 ycc（新链 5s 块，总增发 69 ycc/块 ≈ 旧 pos33 13.8 ycc/s；bty 口径 5:3 的 5）
-coinDevFund = 26       # 2026-09-18 定稿：每块发展基金 26 ycc（5:3 的 3，增发给 fundKeyAddr；必须是整数——写成 26.0 会被 toml 解析为 float64 → MGInt 返回 0）
+# 2026-12-08 定稿：每块总增发 75 ycc（5s 块 → 15 ycc/s ≈ 4.73 亿/年），按 3:2 分为
+# ticket 收益 45 + 发展基金 30；两值必须写整数（45.0 会被 toml 解析成 float64，
+# MGInt 只认 int64 → 静默变 0）。
+coinReward = 45        # 每块挖矿奖励 45 ycc：进该票 ReturnAddress（委托人）的 ticket 区域
+coinDevFund = 30       # 每块发展基金 30 ycc：ExecIssueCoins 增发给 fundKeyAddr
 ticketPrice = 100000   # 与 ycc pos33 一致（UseEntrust=0 → 全程 ticketPrice2=100000），即 10 万 ycc/张
 futureBlockTime = 15      # 2026-11-25 定：与上游参考配置一致（原 16）。CheckBlock 校验 blockTime-now > 15s → ErrFutureBlock
 # 以下三个时间参数的【单位是秒】（不是块），且对创世票（IsGenesis=true）不生效：
@@ -222,7 +225,7 @@ enableMVCC = false
 enableStat = false
 
 [exec.sub.coins]
-disableAddrReceiver = true
+disableAddrReceiver = false
 disableCheckTxAmount = true
 friendExecer=["evm"]
 

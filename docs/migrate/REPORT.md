@@ -248,7 +248,7 @@ ChainID = 1000（ycc.toml 可配，须 ≠999）   evmChainID = 4000
 [consensus] name="ticket"  minerstart=true  minerExecs=["ticket"]
 [mver.consensus] maxTxNumber=30000  powLimitBits=0x1e528e0c
 [mver.consensus.ticket]
-  coinReward=43  coinDevFund=26  ticketPrice=100000
+  coinReward=45  coinDevFund=30  ticketPrice=100000
   futureBlockTime=16  ticketFrozenTime=5  ticketWithdrawTime=10  ticketMinerWaitTime=2
   targetTimespan=2304  targetTimePerBlock=5  retargetAdjustmentFactor=4
 [fork.sub.ticket] Enable=0  ForkTicketId=0  ForkTicketVrf=0
@@ -261,9 +261,9 @@ ChainID = 1000（ycc.toml 可配，须 ≠999）   evmChainID = 4000
 | ticketPrice | **100,000 ycc/张（定稿）** | 与 ycc pos33 一致（UseEntrust=0 → 全程第二档票价）；真实数据复核：40,645 张 × 100,000 = 40.645 亿 ycc |
 | targetTimePerBlock | 5（定稿） | 目标 5s 出块 |
 | powLimitBits | 0x1e528e0c | 按真实票数 40,645 解析公式标定（初始窗口），之后难度自调整 |
-| coinReward | **43 ycc/块（定稿）** | 每块挖矿奖励（`miner.Reward = CoinReward + fee`，与共识校验一致）；进票的 ReturnAddress |
-| coinDevFund | **26 ycc/块（定稿）** | 每块发展基金（`ForkTicketFundAddrV1=-1` → 恒启用：由 `ExecIssueCoins` 增发到 fundKeyAddr）。**必须写整数**：TOML 中写成 `26.0` 会解析为 float64，`MGInt` 走 `parseInt` 只认 int64 → 静默变 0 |
-| 每块总增发 | **43 + 26 = 69 ycc / 5s = 13.8 ycc/s（≈4.35 亿/年）** | 与旧链 pos33（15 ycc/~1.09s = 13.8 ycc/s、4.34 亿/年）相近；43:26 ≈ bty 口径 **5:3**；推导见 `~/work/src/chain/ycc-project/new-ycc/REWARD.md` |
+| coinReward | **45 ycc/块（2026-12-08 定稿）** | 每块挖矿奖励/ticket 收益（`miner.Reward = CoinReward + fee`，与共识校验一致）；进票的 ReturnAddress |
+| coinDevFund | **30 ycc/块（2026-12-08 定稿）** | 每块发展基金（`ForkTicketFundAddrV1=-1` → 恒启用：由 `ExecIssueCoins` 增发到 fundKeyAddr）。**必须写整数**：TOML 中写成 `30.0` 会解析为 float64，`MGInt` 走 `parseInt` 只认 int64 → 静默变 0 |
+| 每块总增发 | **45 + 30 = 75 ycc / 5s = 15 ycc/s（≈4.73 亿/年）** | 比旧链 pos33（15 ycc/~1.09s = 13.76 ycc/s、4.34 亿/年）高 9.0%；45:30 = **3:2**；推导见 `~/work/src/chain/ycc-project/new-ycc/REWARD.md` |
 
 ### 7.3 配置合并机制说明
 chain33 的配置合并**不允许经 toml 覆盖内嵌标量**（"rewrite defalut key" 报错）。共识切换、maxTxNumber、powLimitBits 等**必须写入内嵌 ycc.go**，随二进制发布（与 ycc 现有约定一致："这部分配置随代码发布，不能修改"）。
@@ -293,7 +293,7 @@ chain33 的配置合并**不允许经 toml 覆盖内嵌标量**（"rewrite defal
 7. **上线验证**：出块 ~5s、余额/票抽查与旧链一致、总量守恒、多节点同步一致、旧交易重放被拒
 
 ### 9.2 后续计划
-- [x] 参数定稿（2026-09-18）：chainID=1000 / evmChainID=4000 / coinReward=43 / coinDevFund=26（5:3，总增发 69 ycc/块 ≈ 旧链）/ ticketPrice=100000（10 万 ycc/张）
+- [x] 参数定稿（2026-12-08）：chainID=1000 / evmChainID=4000 / coinReward=45 / coinDevFund=30（3:2，总增发 75 ycc/块 = 15 ycc/s）/ ticketPrice=100000（10 万 ycc/张）
 - [ ] 正式迁移用最新 datadir 重新导出并全流程复验
 - [ ] 双节点/多节点新链同步验证（真实状态）
 - [ ] 脏数据票处理脚本（close）
