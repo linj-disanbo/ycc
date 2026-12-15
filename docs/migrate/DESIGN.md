@@ -76,7 +76,7 @@ build   -datadir <新datadir> -state out/state.bin -local out/local.bin
 1. `plugin/consensus/init/init.go`：注册上游 ticket 共识（`github.com/33cn/plugin/plugin/consensus/ticket`）。
 2. `plugin/dapp/init/init.go`：注册 ticket 执行器（33cn/plugin 原版即可）。
 3. **（已废弃）~~`plugin/consensus/ticket/ticket.go`（新增 fork）~~**：早期 plugin v1.68.4 的 `createMinerTx` 用 `tx.Sign(types.SECP256K1, priv)`，其 `tx.From()` 是 base58 地址（`ExtractAddressID(ty)==0`）→ eth 账户体系下余额为 0 → 挖矿块执行 `ErrNoBalance`（实测根因）。当时本地 fork 了 ticket 改成 `EncodeSignID(types.SECP256K1, eth.ID)`。
-   - **2026-09-24 已删除该 fork**：上游 commit `c7fe67d14`（2023-09-20）已修复，自 **plugin v1.69.0** 起包含——`addMinerTx` 按票 ID 前缀 `common.IsHex` 选 addressID（hex→eth.ID，否则默认），`createMinerTx(..., addressID)` 用 `EncodeSignID(SECP256K1, addressID)` 签名，并顺带把 `getPrivMap` 也按地址前缀通用化。ycc 依赖已升级到 **chain33 v1.72.2 + plugin v1.74.0**。
+   - **2026-09-24 已删除该 fork**：上游 commit `c7fe67d14`（2023-09-20）已修复，自 **plugin v1.69.0** 起包含——`addMinerTx` 按票 ID 前缀 `common.IsHex` 选 addressID（hex→eth.ID，否则默认），`createMinerTx(..., addressID)` 用 `EncodeSignID(SECP256K1, addressID)` 签名，并顺带把 `getPrivMap` 也按地址前缀通用化。ycc 依赖已升级到 **chain33 v1.72.2 + plugin v1.74.0**（现为 **chain33 v1.75.5 + plugin v1.77.2**，2026-12-15）。
 4. `ycc.go`（内嵌配置）：consensus name="ticket"、minerExecs=["ticket"]、`[consensus.sub.ticket]`、`[mver.consensus.ticket]`、`[fork.sub.ticket]`、powLimitBits 校准（§5.3）；**chain33 v1.72.0 起新增的 fork 键必须在配置中显式声明**（否则启动 panic），取值见 `00-INDEX.md §2`。
    > 配置合并机制限制：内嵌 yccconfig 的标量不能经 ycc.toml 覆盖（checkConfig 报 "rewrite defalut key"）→ 共识切换/链参数必须改内嵌配置随代码发布（与 ycc 现有约定一致："这部分配置随代码发布，不能修改"）。
 

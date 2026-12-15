@@ -451,6 +451,8 @@ ForkTxChainIDStrict=0
 ForkParaFee=-1
 ForkGenesisOnlyAtHeightZero=0
 ForkEthSignEnvelope=0
+#chain33 v1.75.5: eth nonce checked before the fee, expire window bound to block time
+ForkEthSignEnvelopeV2=0
 
 [fork.sub.evm]
 Enable=0
@@ -468,6 +470,8 @@ ForkEvmExecNonceV2=0
 ForkEVMFixOverflow=0
 ForkEVMSuicidePayer=0
 ForkEVMTransferRevert=0
+#plugin v1.77.2: internal CREATE address derivation and PUSH0
+ForkEVMCompat=0
 
 [fork.sub.rollup]
 # rollup 执行器激活高度：新链从 0 启用（2026-11-25 定；旧链是未来高度 36,000,000）
@@ -500,6 +504,8 @@ UseEntrust=0
 Enable=0
 ForkRetrive=0
 ForkRetriveAsset=0
+#plugin v1.77.2: clear the retrieve relation after perform
+ForkRetrivePerformRelay=0
 
 [fork.sub.hashlock]
 Enable=0
@@ -518,6 +524,8 @@ ForkTokenPrice=0
 ForkTokenSymbolWithNumber=0
 ForkTokenCheck=0
 ForkTokenEvm=-1
+#plugin v1.77.2: global symbol uniqueness in finishCreate
+ForkTokenFinishCheck=0
 
 [fork.sub.trade]
 Enable=0
@@ -526,6 +534,8 @@ ForkTradeAsset=0
 ForkTradeID=0
 ForkTradeFixAssetDB=0
 ForkTradePrice=0
+#plugin v1.77.2: only a live order can be filled, keep the real scheduled order status
+ForkTradeStatusGate=0
 
 [fork.sub.paracross]
 Enable=0
@@ -558,6 +568,8 @@ ForkAutonomyEnableItem=0
 Enable=0
 ForkTerminatePart=0
 ForkUnfreezeIDX=0
+#plugin v1.77.2: bound the decay loop so a crafted StartTime cannot halt the chain
+ForkUnfreezeDecayBound=0
 
 [fork.sub.store-kvmvccmavl]
 ForkKvmvccmavl=0

@@ -188,7 +188,7 @@ P(成功) = Σ_{b<e} P(哈希字节长 b) + P(b=e) × clamp((mantissa−2^16)/(2
 - 现象：ticket 挖矿块执行报 `ErrNoBalance`。
 - 根因：ticket 共识 `createMinerTx` 用 `tx.Sign(SECP256K1, priv)`，其 `tx.From()` 按签名类型映射为 **base58 地址**；ycc 链是 eth 地址账户体系，该地址余额为 0 → 矿工交易失败。
 - 修复：签名改为 `tx.Sign(EncodeSignID(SECP256K1, eth.ID))`（与 pos33 一致）。**为何当时要 fork**：ticket 共识原版面向 base58 链（bityuan），ycc 是 eth 账户体系。
-- **后续（2026-09-24）**：上游 commit `c7fe67d14`（2023-09-20）已在 plugin 内做了同样适配并通用化（按票 ID 前缀 `IsHex` 选 addressID，`getPrivMap` 同步适配），自 **plugin v1.69.0** 起可用；ycc 升级到 chain33 v1.72.2 + plugin v1.74.0 后**已删除本地 fork**。
+- **后续（2026-09-24）**：上游 commit `c7fe67d14`（2023-09-20）已在 plugin 内做了同样适配并通用化（按票 ID 前缀 `IsHex` 选 addressID，`getPrivMap` 同步适配），自 **plugin v1.69.0** 起可用；ycc 升级到 chain33 v1.72.2 + plugin v1.74.0 后**已删除本地 fork**（现为 chain33 v1.75.5 + plugin v1.77.2，2026-12-15）。
 
 ### 5.2 maxTxNumber 缺失（合成阶段）
 - 现象：同步节点收到区块报 `ErrManyTx`。
@@ -305,7 +305,7 @@ chain33 的配置合并**不允许经 toml 覆盖内嵌标量**（"rewrite defal
 
 | 交付物 | 位置 |
 |---|---|
-| 新链代码（上游 ticket + 内嵌配置） | `~/work/src/chain/ycc-project/ycc/`（分支 `new-ycc`；依赖 chain33 v1.72.2 + plugin v1.74.0） |
+| 新链代码（上游 ticket + 内嵌配置） | `~/work/src/chain/ycc-project/ycc/`（分支 `new-ycc`；依赖 chain33 v1.75.5 + plugin v1.77.2） |
 | 工具源码 | ycc 仓库 `migrate/`（export/transform/build/verify/calib/gendump/pos33stat/ticketdist + build.sh） |
 | 静态二进制 | `~/work/src/chain/ycc-project/ycc-testdata/static-binaries/`（8 个，linux-amd64 零依赖） |
 | 设计文档 | ycc 仓库 `docs/migrate/DESIGN.md` |

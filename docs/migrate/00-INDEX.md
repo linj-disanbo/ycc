@@ -50,8 +50,8 @@
 
 | 文件 | 改动 |
 |---|---|
-| `go.mod` / `go.sum` | **2026-09-24 依赖升级**：chain33 v1.72.2、plugin v1.74.0（`go 1.22`、Go 工具链 ≥1.19）；`replace avalanchego => 33cn/avalanchego`；gnet 固定 v1.4.3 |
-| `ycc.go` | 内嵌配置：consensus=ticket、minerExecs=["ticket"]、[consensus.sub.ticket]、[mver.consensus.ticket]、[fork.sub.ticket]、maxTxNumber=30000、powLimitBits=0x1e528e0c、coinReward=45、coinDevFund=30、ticketPrice=100000、targetTimePerBlock=5、evmChainID=4000；**新 chain33 新增 fork 键须显式声明**（ForkEthAddressFormat/ForkProxyExec/ForkMaxTxFeeV1/ForkParaFee/ForkAccountBlacklist(V2)/ForkTxChainIDStrict、evm ForkEvmExecNonceV2/ForkEVMFixOverflow） |
+| `go.mod` / `go.sum` | 依赖：**chain33 v1.75.5 + plugin v1.77.2（`go 1.23`，2026-12-15 升级）**；历史：2026-09-24 升 v1.72.2/v1.74.0 → v1.73.1/v1.76.4 → 现行；`replace avalanchego => 33cn/avalanchego`；gnet 固定 v1.4.3 |
+| `ycc.go` | 内嵌配置：consensus=ticket、minerExecs=["ticket"]、[consensus.sub.ticket]、[mver.consensus.ticket]、[fork.sub.ticket]、maxTxNumber=30000、powLimitBits=0x1e528e0c、coinReward=45、coinDevFund=30、ticketPrice=100000、targetTimePerBlock=5、evmChainID=4000；**新 chain33 新增 fork 键须显式声明**（ForkEthAddressFormat/ForkProxyExec/ForkMaxTxFeeV1/ForkParaFee/ForkAccountBlacklist(V2)/ForkTxChainIDStrict、evm ForkEvmExecNonceV2/ForkEVMFixOverflow；v1.75.5/v1.77.2 再增 ForkEthSignEnvelopeV2、evm ForkEVMCompat、retrieve ForkRetrivePerformRelay、token ForkTokenFinishCheck、trade ForkTradeStatusGate、unfreeze ForkUnfreezeDecayBound，均=0） |
 | `ycc.toml` | ChainID=1000；**删除 `[mver.consensus] maxTxNumber`**（与内嵌配置同键会 panic: rewrite defalut key） |
 | `plugin/consensus/init/init.go` | 注册**上游** `github.com/33cn/plugin/plugin/consensus/ticket`（原本地 fork 已删） |
 | `plugin/dapp/init/init.go` | 注册 ticket 执行器（33cn/plugin 原版） |
