@@ -1,50 +1,74 @@
+# ycc 新链节点配置（与参考配置文档按行对齐：chain33 v1.73.1 + plugin v1.76.4）
+# 链级/共识/执行器/fork 默认值在 embedded/embedded.go（随代码发布，不可覆盖）；
+# 本文件只放节点级配置，**不得与内嵌配置同键**（MergeCfg 会 panic: rewrite defalut key）。
+Title="ycc"
+FixTime=false
 ChainID = 999
 CoinPrecision = 100000000
-CoinSymbol = "ycc"
-Title = "ycc"
-version = "2.0.0"
 
 [log]
 # 日志级别，支持debug(dbug)/info/warn/error(eror)/crit
-logConsoleLevel = "error"
 loglevel = "info"
+logConsoleLevel = "error"
 # 日志文件名，可带目录，所有生成的日志文件都放到此目录下
 logFile = "logs/chain33.log"
+# 单个日志文件的最大值（单位：兆）
+maxFileSize = 300
+# 最多保存的历史日志文件个数
+maxBackups = 100
+# 最多保存的历史日志消息（单位：天）
+maxAge = 28
+# 日志文件名是否使用本地事件（否则使用UTC时间）
+localTime = true
+# 历史日志文件是否压缩（压缩格式为gz）
+compress = true
+# 是否打印调用源文件和行号
+callerFile = true
+# 是否打印调用方法
+callerFunction = false
 
 [blockchain]
 # 区块数据目录
-batchsync = false
-dbCache = 512
-dbPath = "datadir"
-disableBlockBroadcast = false
-enablePushSubscribe = false
-enableReExecLocal = false
-enableReduceLocaldb = true
-enableTxQuickIndex = true
-isParaChain = false
+dbPath="datadir"
+dbCache=512
+batchsync=false
 # 2026-11-25 定：与上游参考配置一致 —— 不记录区块序列
 # 注意：isRecordBlockSequence/enableReduceLocaldb 是"单向门"，已同步节点改值不会补历史，通常要重同步
-isRecordBlockSequence = false
+isRecordBlockSequence=false
+enableTxQuickIndex=true
+enableReExecLocal=false
+enableReduceLocaldb=true
 # 2026-11-25 定：与上游参考配置一致 —— 启用分片功能（原 true=关闭，会让 chunkblockNum/reservedBlockNum 失效）
-disableShard = false
+disableShard=false
 # 与分片配套：从 p2pstore 拉取分片数据（仅 disableShard=false 时生效）
-enableFetchP2pstore = true
+enableFetchP2pstore=true
+# 以下为 ycc 节点级显式项（内嵌配置不含，必须在此声明）
+disableBlockBroadcast = false
+enablePushSubscribe = false
+isParaChain = false
+# 多节点默认 false；seed1（首节点）改为 true（单节点自测也可临时改 true）
 singleMode = false
 
-# [mempool] 的 poolCacheSize / maxTxNumPerAccount 已在内嵌配置（102400 / 100），
-# 此处不得重复声明（同键重复会 panic: rewrite defalut key）
-
 [p2p]
-dbPath = "datadir/addrbook"
-grpcLogFile = "grpc33.log"
+types=["dht"]
+dbPath="datadir/addrbook"
+dbCache=16
+grpcLogFile="grpc33.log"
+waitPid=false
+
+[p2p.sub.gossip]
+port=13802
+seeds=[]
+isSeed=false
+innerSeedEnable=true
+useGithub=true
+innerBounds=300
 
 [p2p.sub.dht]
 # 分组通道, 同一个网络的channel必须相同
 channel = 9
 # p2p服务端口
 port = 13801
-# 2026-11-25 定：与上游参考配置一致 —— 对端最低版本限制（空 = 允许所有版本）
-verLimit = "6.9.0"
 #可以自定义设置连接节点
 # TODO(正式链): seeds 现在是旧链主网引导节点，正式链必须清空或全部替换为新链节点
 # （测试链保持为空 seeds；多节点用其中一台的 multiaddr）
@@ -53,49 +77,119 @@ seeds = [
   "/ip4/18.167.231.200/tcp/13801/p2p/16Uiu2HAmF32CeMnNa3ud2hce8F1UGZtvyvZ48SCViMiJN1QJVvcR",
   "/ip4/18.167.240.187/tcp/13801/p2p/16Uiu2HAm8r9GZPPhfXEXGYvHQNgbnRe3CiNvRkFXqioiYumm6mJj",
 ]
+maxConnectNum=50
+# 是否配置为全节点模式，全节点保存所有分片数据，种子节点应配置为true
+# 全节点可以切换为分片节点，暂不支持分片节点切换为全节点
+isFullNode=true
+# 对端最低版本限制（floor 语义）；ycc 版本 2.0.0，空 = 允许所有版本
+verLimit="2.0.0"
 
-# [p2p.sub.dht.broadcast] 的 disableLtBlock/disableBatchTx/minLtBlockSize 已移入 ycc.go 内嵌配置，
-# 此处不得重复声明（同键重复会 panic: rewrite defalut key）
+[p2p.sub.dht.pubsub]
+# gossipsub 拓扑参数（默认 D=6/Dhi=12/Dlo=5、心跳 1000ms、history 5/5）
+gossipSubDlo=7
+gossipSubD=10
+gossipSubDhi=20
+gossipSubHeartbeatInterval=900
+gossipSubHistoryGossip=2
+gossipSubHistoryLength=7
 
 [rpc]
-certFile = "cert.pem"
-enableTLS = false
-grpcBindAddr = "localhost:9902"
-grpcFuncWhitelist = ["*"]
-jrpcBindAddr = "localhost:9901"
-jrpcFuncWhitelist = ["*"]
-keyFile = "key.pem"
-whitelist = ["127.0.0.1"]
+# RPC 安全只靠 bind 地址：只监听回环，本机之外 TCP 层连不进来；对外服务需经反向代理。
+jrpcBindAddr="localhost:9901"
+grpcBindAddr="localhost:9902"
+# IP 白名单：回环地址框架无条件放行，本行只对非回环生效
+whitelist=["127.0.0.1"]
+# 函数白名单 ["*"] = 全放行（JRPC 对回环调用跳过函数检查）
+jrpcFuncWhitelist=["*"]
+grpcFuncWhitelist=["*"]
+enableTLS=false
+certFile="cert.pem"
+keyFile="key.pem"
 
 [rpc.sub.eth]
-enable = false
+# EVM 兼容 RPC：供 MetaMask/ethers.js 等以太坊生态工具使用，
+# 底层仍是本链 EVM 执行器，不是 geth 节点。
+enable=false
+httpAddr="localhost:8547"
+httpApi=["eth", "web3", "personal", "admin", "net"]
+# websocket 绑定地址
+wsAddr="localhost:8548"
+wsApi=["eth", "web3", "personal", "admin", "net"]
 # 2026-11-25 定：与上游参考配置一致 —— eth RPC 返回 RLP 交易哈希
 # 注意：上游注释建议配合 enableTxQuickIndex=false 使用；参考配置本身是 true（保持与其一致）
 enableRlpTxHash = true
 disableQuickGas = false
-httpAddr = "localhost:8547"
-httpApi = ["eth", "web3", "personal", "admin", "net"]
-# websocket 绑定地址
-wsAddr = "localhost:8548"
-wsApi = ["eth", "web3", "personal", "admin", "net"]
 
-[consensus.sub.pos33]
-# TODO(正式链): pos33 已停用，本段整段删除（旧链 pos33 引导节点，留着会去连旧网络）
-bootPeers = [
-  "/ip4/18.167.231.200/tcp/10801/p2p/16Uiu2HAmErmNhtS145Lv5fe9FWrHSrNjPkp1eMLeLgi6t3sdr1of",
-]
-issueTotal = 10000000000
-listenPort = 10801
-
-# 注意：maxTxNumber 等 [mver.consensus] 键已内嵌在 ycc.go，不能在此重复声明
-# （chain33 配置合并会因同键重复而 panic: rewrite defalut key）
+[mempool]
+# 每账户在 mempool 的最大待打包交易数（[mempool.sub.score] 里的同名键是另一处读取点）
+maxTxNumPerAccount=100
 
 [store]
-dbPath = "datadir/kvmvcc"
+dbPath="datadir/kvmvcc"
+dbCache=256
+
+[store.sub.mavl]
+enableMavlPrefix=true
+enableMVCC=false
+enableMavlPrune=true
+pruneHeight=10000
+enableMemTree=true
+enableMemVal=true
+# 缓存close ticket数目，该缓存越大同步速度越快，最大设置到1500000,默认200000
+tkCloseCacheLen=200000
+
+[store.sub.kvmvccmavl]
+# 开启后 kvmvcc 使用 MVCCIter 实现，IterateRangeByStateHash 才可用
+# （关闭时该接口直接 panic，对应 RPC Chain33.GetTotalCoins）。
+enableMVCCIter=true
+enableMavlPrefix=true
+enableMVCC=false
+enableMavlPrune=true
+pruneMavlHeight=10000
+enableMVCCPrune=false
+pruneMVCCHeight=10000
+enableMemTree=true
+enableMemVal=true
+# 缓存close ticket数目，该缓存越大同步速度越快，最大设置到1500000,默认200000
+tkCloseCacheLen=200000
 
 [wallet]
 coinType = "ycc"
-dbPath = "wallet"
+dbPath="wallet"
+dbCache=16
+
+[wallet.sub.ticket]
+minerdisable=false
+minerwhitelist=["*"]
+
+[exec]
+enableStat=false
+enableMVCC=false
+
+[exec.sub.token]
+saveTokenTxList=false
+
+[exec.sub.evm]
+#是否开启升级
+nonceUpGrade=false
+#升级路径：非升级包下载源。nonceUpGrade=false 时不读取；ycc 不使用（留空）
+upgradeUrl=""
+debugEvmTxLog=false
+
+[metrics]
+#是否使能发送metrics数据的发送
+enableMetrics=false
+#数据保存模式
+dataEmitMode="influxdb"
+
+[metrics.sub.influxdb]
+#以纳秒为单位的发送间隔
+duration=1000000000
+url="http://influxdb:8086"
+database="chain33metrics"
+username=""
+password=""
+namespace=""
 
 [health]
 listenAddr = "localhost:8708"

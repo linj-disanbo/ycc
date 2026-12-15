@@ -7,39 +7,42 @@
 package embedded
 
 // Cfg 是链级内嵌配置；改动它等于改链（所有节点必须逐字节相同）。
+//
+// 配置项与参考配置（chain33 v1.73.1 + plugin v1.76.4）的内嵌配置按行对齐；
+// 节点级配置（log/metrics/p2p 细项/store 细项等）在 ycc.toml，与参考节点配置对齐。
+// 全部键显式写出，不依赖 chain33 默认配置：
+// MergeCfg 的默认是这份 Cfg，chain33 内置 defaultcfg 不会参与合并。
+//
+// ycc 特有条目（参考配置里没有的）：
+//   - [consensus.sub.pos33] / [[consensus.sub.pos33.genesis]] / [mver.consensus.pos33] /
+//     [fork.sub.pos33]：旧链 pos33 已停用（fork Enable=-1），配置保留用于状态兼容；
+//   - [health]：探活端口参数；
+//   - [fork.system] ForkTicketFundAddrV1=-1（不启用基金地址分叉，直接用 fundKeyAddr）；
+//   - blockchain.singleMode 留在 ycc.toml（seed1 需按节点设 true；MergeCfg 不允许同名键重复）。
 const Cfg = `TxHeight = true
-FixTime = false
-
-[log]
-# 单个日志文件的最大值（单位：兆）
-maxFileSize = 300
-# 最多保存的历史日志文件个数
-maxBackups = 100
-# 最多保存的历史日志消息（单位：天）
-maxAge = 28
-# 日志文件名是否使用本地事件（否则使用UTC时间）
-localTime = true
-# 历史日志文件是否压缩（压缩格式为gz）
-compress = true
-# 是否打印调用源文件和行号
-callerFile = true
-# 是否打印调用方法
-callerFunction = false
+TestNet=false
+version="2.0.0"
+CoinSymbol="ycc"
 
 [crypto]
-
+enableTypes=[]    #设置启用的加密插件名称，不配置启用所有
+[crypto.enableHeight]  #配置已启用插件的启用高度，不配置采用默认高度0， 负数表示不启用
+bls=-1
+btcscript=0
 [crypto.sub.secp256k1eth]
 evmChainID=3999
 
 [address]
-# 默认地址格式仍是 eth（0x 地址，出块/新地址都按 eth 生成）
 defaultDriver="eth"
-
 [address.enableHeight]
-# 但地址体系同时支持 btc（base58）与 eth（0x）：两者都从创世启用，旧式/跨链地址仍可解析。
-# btcMultiSign(ID=1)/utxo(ID=3) 注册时默认 enableHeight=0，同样已启用，无需额外配置。
 eth=0
 btc=0
+btcMultiSign=0
+
+#账户黑名单按高度分版本，每个 [mver.blacklist.<分叉名>] 段是一份【全量】名单而非增量，
+#基线段不受分叉门控，自创世生效，现网必须留空
+[mver.blacklist]
+accountBlacklist=[]
 
 [mver.blacklist.ForkAccountBlacklist]
 accountBlacklist=[]
@@ -48,13 +51,14 @@ accountBlacklist=[]
 accountBlacklist=[]
 
 [blockchain]
+defCacheSize = 128
 maxFetchBlockNum=128
-timeoutSeconds=5     # 2026-11-25 定：与上游参考配置一致（原 1）
+timeoutSeconds=5
 batchBlockNum=128
+driver="leveldb"
 isStrongConsistency=false
 onChainTimeout=1
-driver="leveldb"
-defCacheSize = 128   # 2026-11-25 定：与上游参考配置一致（原 256）
+# 注：singleMode 在 ycc.toml（seed1 需按节点改 true；MergeCfg 不允许同名键同时出现在 embedded 与 toml）
 # 分片 chunk 的粒度：每 N 个区块打成一个 chunk（默认 1 = 每块一个 chunk，元数据量极大）。
 # ⚠ 起链后不可更改：chunk 边界会写入分片记录，各节点必须一致
 chunkblockNum = 1000
@@ -65,53 +69,39 @@ reservedBlockNum = 300000
 enable=true
 msgCacheSize=10240
 driver="leveldb"
-types = ["dht"]
-waitPid = false
-dbCache = 16
+
+[p2p.sub.gossip]
+serverStart=true
 
 [p2p.sub.dht]
-#dht 版本还不稳定，暂时限定较小的连接数
-maxConnectNum = 50
-# 是否配置为全节点模式，全节点保存所有分片数据，种子节点应配置为true
-# 全节点可以切换为分片节点，暂不支持分片节点切换为全节点
-isFullNode = true
-
-[p2p.sub.dht.pubsub]
-# gossipsub 拓扑参数（默认 D=6/Dhi=12/Dlo=5、心跳 1000ms、history 5/5）
-gossipSubD = 10
-gossipSubDhi = 20
-gossipSubDlo = 7
-gossipSubHeartbeatInterval = 900
-gossipSubHistoryGossip = 2
-gossipSubHistoryLength = 7
+#bootstraps是内置不能修改的引导节点；ycc 新链为空（多节点由 ycc.toml 的 seeds 指定）
+bootstraps=[]
 
 [p2p.sub.dht.broadcast]
-# 2026-11-25 定：与上游参考配置一致——关闭轻区块广播（大区块改走完整广播）。
-# 注意：这三项迁移到内嵌配置后，节点 ycc.toml 里不得再重复声明，否则启动 panic: rewrite defalut key
-disableLtBlock = true
-disableBatchTx = true
-minLtBlockSize = 100
+# 区块哈希广播最小大小 100KB
+minLtBlockSize=100
+#关闭交易批量广播功能, 后续全网升级后再开启
+disableBatchTx=true
+#关闭轻广播方案, 后续全网升级后再开启
+disableLtBlock=true
 
+#下一个版本改成: price 模式
 [mempool]
+name="price"
+poolCacheSize=102400
 # 2026-11-25 定：与上游参考配置一致
-# 原值：maxTxFeeRate=10000000(等于默认 1e7，删掉)、isLevelFee=false、maxTxFee=1e8、
-#       poolCacheSize 未设(默认 10240)、enableEthCheck=true(已 Deprecated，未使用)
-poolCacheSize = 102400
 minTxFeeRate = 100000
 maxTxFee = 1000000000     # 单笔最大交易费 10 ycc
-# 每账户在 mempool 的最大待打包交易数（生效读取点是这里的顶层键，不是 sub.score 里的同名键）。
-# 100 = 上游参考配置的默认值（原 ycc.toml 顶层写了 100000，会覆盖此处，已一并删除）
-maxTxNumPerAccount = 100
 isLevelFee = true
-name = "price"
 
 [mver.mempool.ForkMaxTxFeeV1]
+# 单笔交易最大的手续费,  50 coins
 maxTxFee = 5000000000
 
 [mempool.sub.score]
 poolCacheSize=102400
 minTxFee=100000
-# 每账户在 mempool 的最大待打包交易数：100（原 100000，压测遗留）
+# 每账户在 mempool 的最大待打包交易数（生效读取点是 [mempool] 顶层同名键，见 ycc.toml）
 # ⚠ 空投/批量关票脚本单账户单批不得超过该值，否则交易会被拒
 maxTxNumPerAccount=100
 timeParam=1      #时间占价格比例
@@ -124,20 +114,156 @@ poolCacheSize = 102400
 [consensus]
 name="ticket"
 minerstart=true
-# 同高度、同总难度、同父块时，由共识模块 CmpBestBlock 裁决最优块；
-# 不开则"先到先得"，多矿工场景下各节点易选到不同块、临时分叉变长。
-enableBestBlockCmp = true
 # TODO(正式链): 创世时间戳必须按项目方启动窗口重设（当前=旧链创世时间，仅测试占位）
 genesisBlockTime=1652797628
 # TODO(正式链): 共识创世地址 —— 测试用地址池 CGEN，正式须换项目方地址
 genesis="0x1be592c383078b2bb1bb9e8b8fef34c589d00571"
 minerExecs=["ticket"]
+# 同高度、同总难度、同父块时，由共识模块 CmpBestBlock 裁决最优块；
+# 不开则"先到先得"，多矿工场景下各节点易选到不同块、临时分叉变长。
+enableBestBlockCmp = true
+
+[mver.consensus]
+# TODO(正式链): 发展基金地址 —— 测试用地址池 FUND，正式须换项目方地址。
+# 配套 ForkTicketFundAddrV1=-1：每块 30 ycc
+# 冻结在该地址于 ticket 执行器下的子账户，关票时解冻，再用 coins withdraw -e ticket 提到主余额
+fundKeyAddr = "0x0750f4a4a9360aa739cd0a169f25419da05fd3df"
+# 创世 122,564 票 @5s（calib -tickets 122564 -targetSec 5 解析标定）。
+# 注：创世块会去重同 miner 的 coins.Genesis gas 交易（17 笔 → 4 笔），
+# 故铸币 = 票面 122,564×100,000 + gas 4×100,000 = 12,256,800,000 ycc（比旧链总量少 44,665.85）。
+# 旧值 0x1e528e0c 是按 40,645 票。
+powLimitBits = "0x1e1b6087"
+maxTxNumber = 1500          # 单块最多交易数。必须内嵌（缺失时 MaxTxNumber=0 → 同步区块 ErrManyTx）；
+addWalletTx = false
+
+[mver.consensus.ticket]
+# 2026-12-08 定稿：每块总增发 75 ycc（5s 块 → 15 ycc/s ≈ 4.73 亿/年），按 3:2 分为
+# ticket 收益 45 + 发展基金 30；两值必须写整数（45.0 会被 toml 解析成 float64，
+# MGInt 只认 int64 → 静默变 0）。
+coinReward = 45        # 每块挖矿奖励 45 ycc：进该票 ReturnAddress（委托人）的 ticket 区域
+coinDevFund = 30       # 每块发展基金 30 ycc：ExecIssueCoins 增发给 fundKeyAddr
+ticketPrice = 100000   # 与 ycc pos33 一致（UseEntrust=0 → 全程 ticketPrice2=100000），即 10 万 ycc/张
+retargetAdjustmentFactor = 4
+futureBlockTime = 15      # 2026-11-25 定：与上游参考配置一致（原 16）。CheckBlock 校验 blockTime-now > 15s → ErrFutureBlock
+# 以下三个时间参数的【单位是秒】（不是块），且对创世票（IsGenesis=true）不生效：
+# 创世票可立即挖、立即关；只约束用户后续新买的票（源码里仅在非创世票时检查）。
+# 2026-11-25 定：与上游参考配置保持一致。
+ticketFrozenTime = 43200    # 12h：新买的票要等 12h 才可用于出块（防快速倒手）
+ticketWithdrawTime = 172800 # 48h：买票后 48h 内不能关票/提取
+ticketMinerWaitTime = 7200  # 2h：已挖过矿的票要等 2h 才能关闭
+targetTimespan = 2304
+targetTimePerBlock = 5
+
+# ForkChainParamV2=0（从创世生效）→ 以下数值与 [mver.consensus.ticket] 基础值保持一致
+[mver.consensus.ticket.ForkChainParamV2]
+coinReward = 45
+coinDevFund = 30
+targetTimespan = 2304
+targetTimePerBlock = 5
+ticketPrice = 100000
+
+# ForkTicketFundAddrV1=-1（未启用）；显式写出与参考配置对齐
+[mver.consensus.ForkTicketFundAddrV1]
+fundKeyAddr = "0x0750f4a4a9360aa739cd0a169f25419da05fd3df"
 
 [consensus.sub.ticket]
 # TODO(正式链): ticket 创世时间戳同上，须与 [consensus] genesisBlockTime 一致或按启动窗口定
 genesisBlockTime=1787557086
 flushTicketInterval=3600
 
+# ==================== 创世票（17 对 / 122,564 张 / 铸币 12,256,800,000 ycc） ====================
+# 拓扑：4 组 ×(1 矿工+4 委托人)×7,500 + 收尾 1 对 2,564
+# 铸币 = 票面 122,564×100,000 + 矿工 gas 4×100,000 = 12,256,800,000 ycc
+#   （创世块会去重同 miner 的 coins.Genesis gas 交易：17 笔 → 4 笔；另有 13 笔被去重，故创世交易数 = 38 而非 51）
+# 与旧链总量 T 差 −44,665.85 ycc（少一票方案）；powLimitBits=0x1e1b6087
+# 硬约束 count x 100,000 < 1e9 ycc（单对 <= 9,999）；所有节点本段必须完全一致
+
+[[consensus.sub.ticket.genesis]]
+minerAddr="0xc86a8a951794f88ac61e609fb56f7aee14058953"
+returnAddr="0xac37f61dac24aefa3ec42525d46893240cc43d52"
+count=7500
+
+[[consensus.sub.ticket.genesis]]
+minerAddr="0xc86a8a951794f88ac61e609fb56f7aee14058953"
+returnAddr="0x046366550331a3a63a514d26fc5100dd0d32cfec"
+count=7500
+
+[[consensus.sub.ticket.genesis]]
+minerAddr="0xc86a8a951794f88ac61e609fb56f7aee14058953"
+returnAddr="0x2e3fac60e1aa3621f2874eda30eeade29c379a3b"
+count=7500
+
+[[consensus.sub.ticket.genesis]]
+minerAddr="0xc86a8a951794f88ac61e609fb56f7aee14058953"
+returnAddr="0x51036ad04982f5f2400467a43922d5a8a9149fba"
+count=7500
+
+[[consensus.sub.ticket.genesis]]
+minerAddr="0x915a769aa5e77c3ec984a4b8213e887ed416cb0f"
+returnAddr="0x4473cfcdfd15675c5fc5903969f8b7007aa1539b"
+count=7500
+
+[[consensus.sub.ticket.genesis]]
+minerAddr="0x915a769aa5e77c3ec984a4b8213e887ed416cb0f"
+returnAddr="0x3d2720d3a443c6ead11c979c99bb68392f64dd1d"
+count=7500
+
+[[consensus.sub.ticket.genesis]]
+minerAddr="0x915a769aa5e77c3ec984a4b8213e887ed416cb0f"
+returnAddr="0x689ca550d3f722c616b89e2a39ae6d86b4303fbe"
+count=7500
+
+[[consensus.sub.ticket.genesis]]
+minerAddr="0x915a769aa5e77c3ec984a4b8213e887ed416cb0f"
+returnAddr="0xff5cb1e7c65f380668ef473d69c2355a96e9744a"
+count=7500
+
+[[consensus.sub.ticket.genesis]]
+minerAddr="0xb404bbe2392d581214508cb64c7743a08793cc82"
+returnAddr="0x957438e68b434097ce1110901959671e6c862fc8"
+count=7500
+
+[[consensus.sub.ticket.genesis]]
+minerAddr="0xb404bbe2392d581214508cb64c7743a08793cc82"
+returnAddr="0x92c39da691ec8f72255b4587e4769ef771695464"
+count=7500
+
+[[consensus.sub.ticket.genesis]]
+minerAddr="0xb404bbe2392d581214508cb64c7743a08793cc82"
+returnAddr="0x4b7f9bc96400142066d6f4a41d6356e52816282a"
+count=7500
+
+[[consensus.sub.ticket.genesis]]
+minerAddr="0xb404bbe2392d581214508cb64c7743a08793cc82"
+returnAddr="0x384115be958e8e8481d3b6defbe6a9fde8efd43e"
+count=7500
+
+[[consensus.sub.ticket.genesis]]
+minerAddr="0xc2219a8e739dba759952bfee0d6c6ab73b112b10"
+returnAddr="0xff28ae8f012aafe1cda31d5a5506da8edc11f80d"
+count=7500
+
+[[consensus.sub.ticket.genesis]]
+minerAddr="0xc2219a8e739dba759952bfee0d6c6ab73b112b10"
+returnAddr="0x7fa81dad1af50f3087656a6590b41ef263dd69d2"
+count=7500
+
+[[consensus.sub.ticket.genesis]]
+minerAddr="0xc2219a8e739dba759952bfee0d6c6ab73b112b10"
+returnAddr="0x843efa4da2fb6bd600bdd80cc1d7de085b9bf2e9"
+count=7500
+
+[[consensus.sub.ticket.genesis]]
+minerAddr="0xc2219a8e739dba759952bfee0d6c6ab73b112b10"
+returnAddr="0x0b6d49d6ee64a5b1945a381dbb98c6eb6d6a1ed4"
+count=7500
+
+[[consensus.sub.ticket.genesis]]
+minerAddr="0xc86a8a951794f88ac61e609fb56f7aee14058953"
+returnAddr="0xf83e291246776703f174b3a0c0f3c9a04033446a"
+count=2564
+
+# ==================== pos33（旧链共识，已停用：fork Enable=-1） ====================
 [consensus.sub.pos33]
 onlyVoter = false
 
@@ -147,90 +273,45 @@ returnAddr="0xf39e69a8f2c1041edd7616cf079c7084bb7a5242"
 blsAddr="0x6da47c11230e44adb384fed56554bfd55dde1750"
 count=1000
 
-[mver.consensus]
-addWalletTx = false
-# TODO(正式链): 发展基金地址 —— 测试用地址池 FUND，正式须换项目方地址。
-# 配套 ForkTicketFundAddrV1=-1：每块 26 ycc
-# 冻结在该地址于 ticket 执行器下的子账户，关票时解冻，再用 coins withdraw -e ticket 提到主余额
-fundKeyAddr = "0x0750f4a4a9360aa739cd0a169f25419da05fd3df"
-# 创世 122,564 票 @5s（calib -tickets 122564 -targetSec 5 解析标定）。
-# 注：创世块会去重同 miner 的 coins.Genesis gas 交易（17 笔 → 4 笔），
-# 故铸币 = 票面 122,564×100,000 + gas 4×100,000 = 12,256,800,000 ycc（比旧链总量少 44,665.85）。
-# 旧值 0x1e528e0c 是按 40,645 票。
-powLimitBits = "0x1e1b6087"
-maxTxNumber = 1500          # 单块最多交易数。必须内嵌（缺失时 MaxTxNumber=0 → 同步区块 ErrManyTx）；
-
-[mver.consensus.ticket]
-# 2026-12-08 定稿：每块总增发 75 ycc（5s 块 → 15 ycc/s ≈ 4.73 亿/年），按 3:2 分为
-# ticket 收益 45 + 发展基金 30；两值必须写整数（45.0 会被 toml 解析成 float64，
-# MGInt 只认 int64 → 静默变 0）。
-coinReward = 45        # 每块挖矿奖励 45 ycc：进该票 ReturnAddress（委托人）的 ticket 区域
-coinDevFund = 30       # 每块发展基金 30 ycc：ExecIssueCoins 增发给 fundKeyAddr
-ticketPrice = 100000   # 与 ycc pos33 一致（UseEntrust=0 → 全程 ticketPrice2=100000），即 10 万 ycc/张
-futureBlockTime = 15      # 2026-11-25 定：与上游参考配置一致（原 16）。CheckBlock 校验 blockTime-now > 15s → ErrFutureBlock
-# 以下三个时间参数的【单位是秒】（不是块），且对创世票（IsGenesis=true）不生效：
-# 创世票可立即挖、立即关；只约束用户后续新买的票（源码里仅在非创世票时检查）。
-# 2026-11-25 定：与上游参考配置保持一致。
-ticketFrozenTime = 43200    # 12h：新买的票要等 12h 才可用于出块（防快速倒手）
-ticketWithdrawTime = 172800 # 48h：买票后 48h 内不能关票/提取
-ticketMinerWaitTime = 7200  # 2h：已挖矿的票要等 2h 才能关闭
-targetTimespan = 2304
-targetTimePerBlock = 5
-retargetAdjustmentFactor = 4
-
 [mver.consensus.pos33]
 ticketPrice1=10000
 ticketPrice2=100000
-minerFeePersent=10 
+minerFeePersent=10
 rewardTransfer=1
 blockReward=15
 voteRewardPersent=25
 mineRewardPersent=11
 
 [store]
-dbCache = 256
-driver = "leveldb"
 # 与上游参考配置同名：kvmvccmavl = "kvmvcc + mavl" 混合 store，不是另一种数据格式。
 # 两者共用同一 MVCC 布局（.-mvcc-.d.<key>.<20位版本>），差别只在 kvmvccmavl 多一层 mavl 写路径：
 #   height <  ForkKvmvccmavl → mavl + kvmvcc 双写
 #   height >= ForkKvmvccmavl → 只写 kvmvcc（mavl 退役）
 # ycc 的 ForkKvmvccmavl=0 → 从创世起就是"纯 kvmvcc"，mavl 层不写；行为与 name="kvmvcc" 等价。
-# 这样配置的目的是与上游参考配置的 store 名/代码路径保持一致（减少自研面），数据布局不变。
 name = "kvmvccmavl"
+driver = "leveldb"
 # store 库版本（写入空链的 StoreDBMeta）。2026-11-25 定：与上游参考配置一致 = 2.0.0（原未设 → 默认 1.0.0）。
 # ⚠ 起链后不可再改：major 位变化会触发 NeedReExec（EnableReExecLocal=true 时会 delAllKeys 清空 localdb，
 #   防重放 TX:/STX: 索引随之丢失）。所以必须在建链前定死。
 storedbVersion = "2.0.0"
 
-[store.sub.kvmvccmavl]
-# 唯一需要显式声明的细项：开启后 kvmvcc 使用 MVCCIter 实现，
-# IterateRangeByStateHash 才可用（关闭时该接口直接 panic，对应 RPC Chain33.GetTotalCoins）。
-# 其余细项（enableMVCC/enableMavlPrefix/enableMavlPrune/enableMemTree/enableMemVal/
-# pruneMVCCHeight/pruneMavlHeight/tkCloseCacheLen）不写即走代码默认值：
-#   - ForkKvmvccmavl=0 → mavl 层从创世起不写，mavl 相关项全部惰性；
-#   - enableMVCCPrune 默认 false → pruneMVCCHeight 也不生效。
-enableMVCCIter = true
-
 [wallet]
-dbCache = 16
-driver = "leveldb"
 minFee = 100000
+driver = "leveldb"
 signType = "secp256k1"
 
 [exec]
-#disableAddrIndex = true
-#disableFeeIndex = true
-#disableTxIndex = true
-enableMVCC = false
-enableStat = false
+# 代理执行地址：eth 交易 to=该地址 且 data 为一条 chain33 交易时，按内层交易执行
+# （EVM 钱包/合约 → chain33 执行器的代理执行，ForkProxyExec=0 从创世启用）
+proxyExecAddress="0x0000000000000000000000000000000000200005"
 
 [exec.sub.coins]
+#允许evm执行器操作coins
+friendExecer=["evm"]
 disableAddrReceiver = false
 disableCheckTxAmount = true
-friendExecer=["evm"]
 
 [exec.sub.token]
-saveTokenTxList = false
 #配置一个空值，防止配置文件被覆盖
 tokenApprs=[]
 
@@ -241,16 +322,15 @@ genesis="0xd670b731a89c9ced148bb8134a6a056febbb8837"
 superManager=[
     "0x5beda714eb264b084a537a1a8e1e64fbd55ec01a",
 ]
+#自治合约执行器名字
+autonomyExec="autonomy"
 
 [exec.sub.paracross]
 nodeGroupFrozenCoins=0
 #平行链共识停止后主链等待的高度
 paraConsensusStopBlocks=30000
 # 平行链资产跨链交易的高度筛选列表（格式：title.hit.高度 / title.ignore.起-止）。
-# 用途：主链结算平行链 commit 时跳过"已知没有跨链交易"的平行链高度，避免为查跨链交易去扫主链区块。
 # 新链的平行链从高度 0 开始、没有历史遗留 → 留空即全部按正常逻辑处理
-# （checkIsIgnoreHeight 对空列表直接返回"不忽略"）。
-# 将来某平行链某段高度确认没有跨链交易时，再加 title.ignore.a-b（零散命中用 title.hit.x 收窄区间）。
 paraCrossAssetTxHeightList=[]
 
 [exec.sub.autonomy]
@@ -311,20 +391,22 @@ maxLargeProjectAmount=3000000
 #最小提案金(coin)
 minProposalAmount=20
 #最大提案金(coin)
-maxProposalAmount=2000	
+maxProposalAmount=2000
 #每个时期董事会审批最大额度300万
 maxBoardPeriodAmount =3000000
 #时期为一个月
 boardPeriod=518400
 #4w高度，大概2天 (未生效)
-itemWaitBlockNumber=40000 
+itemWaitBlockNumber=40000
 
 [exec.sub.evm]
-evmGasLimit=5000000
-ethMapFromExecutor="coins"
-ethMapFromSymbol="ycc"
 addressDriver="eth"
+ethMapFromExecutor="coins"
+#title的币种名称
+ethMapFromSymbol="ycc"
+evmGasLimit=5000000
 
+#系统中所有的fork
 [fork.system]
 ForkChainParamV1=0
 ForkCheckTxDup=0
@@ -349,51 +431,43 @@ ForkBase58AddressCheck=0
 #平行链上使能平行链执行器如user.p.x.coins执行器的注册，缺省为0，对已有的平行链需要设置一个fork高度
 ForkEnableParaRegExec=0
 ForkCacheDriver=0
-ForkTicketFundAddrV1=-1 #fork6.3
+# 2026-12-08 定：-1 = 不启用基金地址分叉，直接用 [mver.consensus].fundKeyAddr
+ForkTicketFundAddrV1=-1
 #主链和平行链都使用同一个fork高度
-ForkRootHash=0 
+ForkRootHash=0
 #eth address key format fork
 ForkFormatAddressKey=0
 # mempool 打包时对 eth 签名交易按 nonce 升序排序（metamask 交易必需）。
 # 旧链是未来高度 36,000,000（≈5.7 年，等于永不开启）；新链从 0 开启。
 ForkCheckEthTxSort=0
 #chain33 v1.72.0 起要求以下 fork 必须在配置中显式声明（缺失会 panic: system fork X not config）
-#取值规则：参考链（chain33 v1.72.x + plugin v1.74.0）已开启的 fork → ycc 新链从高度 0 开启；未开启的 → -1 关闭
+#取值规则：参考配置（chain33 v1.73.1 + plugin v1.76.4）已开启的 fork → ycc 新链从高度 0 开启；未开启的 → -1 关闭
 ForkEthAddressFormat=0
 ForkProxyExec=0
 ForkMaxTxFeeV1=0
-ForkParaFee=-1
 ForkAccountBlacklist=0
 ForkAccountBlacklistV2=0
 ForkTxChainIDStrict=0
-# chain33 v1.73.0 新增 fork（同样必须显式声明，缺失会 panic: system fork X not config）
-# ForkEthSignEnvelope：启用后对 eth 签名（RLP）交易按当前高度重建 chain33 信封并逐字段比对，
-#   防止签名未覆盖的信封字段（execer/To/fee/payload/有效期等）被第三方改写；新链无历史，从 0 开启。
-# ForkGenesisOnlyAtHeightZero：框架在派发 Exec_Genesis 前统一拒绝 height!=0 的创世动作。
-#   新链创世交易只存在于高度 0，从 0 开启安全。
-ForkEthSignEnvelope=0
+ForkParaFee=-1
 ForkGenesisOnlyAtHeightZero=0
+ForkEthSignEnvelope=0
 
 [fork.sub.evm]
 Enable=0
-ForkEVMState=0
 ForkEVMABI=0
-ForkEVMFrozen=0
-ForkEVMKVHash=0
 ForkEVMYoloV1=0
+ForkEVMState=0
+ForkEVMFrozen=0
 ForkEVMTxGroup=0
+ForkEVMKVHash=0
 ForkEVMMixAddress=0
-ForkEVMAddressInit=0
 ForkIntrinsicGas=0
+ForkEVMAddressInit=0
 ForkEvmExecNonce=0
-#chain33 v1.72.0/plugin v1.74.0 新增，必须显式声明（默认 0 = 从高度 0 生效）
 ForkEvmExecNonceV2=0
-#plugin v1.76.x 新增（同样必须声明）：ForkEVMSuicidePayer 默认 0；ForkEVMTransferRevert 默认 MaxHeight→-1
-ForkEVMSuicidePayer=0
-# 新链从 0 开启：EVM value transfer 可回滚（修复"回滚后虚余额仍可花"）。
-# 上游默认 MaxHeight 只是要求链显式 opt-in；参考配置在 48206000 开启。
-ForkEVMTransferRevert=0
 ForkEVMFixOverflow=0
+ForkEVMSuicidePayer=0
+ForkEVMTransferRevert=0
 
 [fork.sub.rollup]
 # rollup 执行器激活高度：新链从 0 启用（2026-11-25 定；旧链是未来高度 36,000,000）
@@ -409,17 +483,16 @@ ForkFriendExecer=0
 
 [fork.sub.ticket]
 Enable=0
-ForkTicketId = 0 
+ForkTicketId = 0
 ForkTicketVrf = 0
-# plugin v1.76.x 新增：关闭重复票、挖矿交易(tx[0])执行器必须为 ticket（均为安全加固，新链从 0 开启）
-ForkTicketCloseDup=0
 ForkMinerExecerCheck=0
+ForkTicketCloseDup=0
 
 [fork.sub.pos33]
 # -1 = 停用 pos33 执行器（driver 激活高度=MaxHeight → LoadDriver 失败 → 交易在 checkTx 处
 # 以 ErrExecNameNotAllow 被拒）。pos33 已在迁移中被 ticket 取代，交易重放依赖此停用 + txhash 索引。
 Enable=-1
-ForkReward15=0 
+ForkReward15=0
 ForkFixReward=0
 UseEntrust=0
 
@@ -462,17 +535,16 @@ ForkLoopCheckCommitTxDone=0
 #fork for 6.4
 ForkParaAssetTransferRbk=0
 ForkParaSelfConsStages=0
+ForkParaSupervision=0
+ForkParaAutonomySuperGroup = 0
 #仅平行链适用（主链无影响）
 ForkParaFullMinerHeight=-1
 # 平行链计算 txRootHash 的高度分叉（开启后改用真实主链高度，不开则恒用 0）。
 # 2026-11-25 定：保持 -1，与参考配置完全一致（一致性优先于启用该修复分叉）。
-# 注意：日后若平行链要启用，需选一个确定高度并保证【所有平行链节点】同一配置，否则共识分裂。
 ForkParaRootHash=-1
-ForkParaSupervision=0
-ForkParaAutonomySuperGroup = 0
 ForkParaFreeRegister = 0
-ForkParaTitleExecMatch=0
 ForkParaCheckTx=0
+ForkParaTitleExecMatch=0
 
 [fork.sub.multisig]
 Enable=0
@@ -493,19 +565,4 @@ ForkKvmvccmavl=0
 [health]
 checkInterval=1
 unSyncMaxTimes=2
-
-[metrics]
-#是否使能发送metrics数据的发送
-enableMetrics = false
-#数据保存模式
-dataEmitMode = "influxdb"
-
-[metrics.sub.influxdb]
-#以纳秒为单位的发送间隔
-database = "chain33metrics"
-duration = 1000000000
-namespace = ""
-password = ""
-url = "http://influxdb:8086"
-username = ""
 `
