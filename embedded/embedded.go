@@ -116,18 +116,18 @@ name="ticket"
 minerstart=true
 # TODO(正式链): 创世时间戳必须按项目方启动窗口重设（当前=旧链创世时间，仅测试占位）
 genesisBlockTime=1652797628
-# TODO(正式链): 共识创世地址 —— 测试用地址池 CGEN，正式须换项目方地址
-genesis="0x1be592c383078b2bb1bb9e8b8fef34c589d00571"
+# 正式链共识创世地址（地址表 CGEN = /home/linj/ycc-address.md ycc21）
+genesis="0x9a94C605D32d5C6fB81cf3aBD550B2F2AC72AD44"
 minerExecs=["ticket"]
 # 同高度、同总难度、同父块时，由共识模块 CmpBestBlock 裁决最优块；
 # 不开则"先到先得"，多矿工场景下各节点易选到不同块、临时分叉变长。
 enableBestBlockCmp = true
 
 [mver.consensus]
-# TODO(正式链): 发展基金地址 —— 测试用地址池 FUND，正式须换项目方地址。
+# 正式链发展基金地址（地址表 FUND = /home/linj/ycc-address.md ycc19）。
 # 配套 ForkTicketFundAddrV1=-1：每块 30 ycc
 # 冻结在该地址于 ticket 执行器下的子账户，关票时解冻，再用 coins withdraw -e ticket 提到主余额
-fundKeyAddr = "0x0750f4a4a9360aa739cd0a169f25419da05fd3df"
+fundKeyAddr = "0xBA41d55589B7b9da6626a003df0b6aFe31cf5dcD"
 # 创世 122,564 票 @5s（calib -tickets 122564 -targetSec 5 解析标定）。
 # 注：创世块会去重同 miner 的 coins.Genesis gas 交易（17 笔 → 4 笔），
 # 故铸币 = 票面 122,564×100,000 + gas 4×100,000 = 12,256,800,000 ycc（比旧链总量少 44,665.85）。
@@ -164,7 +164,7 @@ ticketPrice = 100000
 
 # ForkTicketFundAddrV1=-1（未启用）；显式写出与参考配置对齐
 [mver.consensus.ForkTicketFundAddrV1]
-fundKeyAddr = "0x0750f4a4a9360aa739cd0a169f25419da05fd3df"
+fundKeyAddr = "0xBA41d55589B7b9da6626a003df0b6aFe31cf5dcD"
 
 [consensus.sub.ticket]
 # TODO(正式链): ticket 创世时间戳同上，须与 [consensus] genesisBlockTime 一致或按启动窗口定
@@ -173,94 +173,95 @@ flushTicketInterval=3600
 
 # ==================== 创世票（17 对 / 122,564 张 / 铸币 12,256,800,000 ycc） ====================
 # 拓扑：4 组 ×(1 矿工+4 委托人)×7,500 + 收尾 1 对 2,564
+# 正式地址：M1~M4 = 新生成矿工地址（私钥导入各矿机钱包）；R1~R17 = /home/linj/ycc-address.md 去重（ycc01~ycc15,ycc17,ycc18）
 # 铸币 = 票面 122,564×100,000 + 矿工 gas 4×100,000 = 12,256,800,000 ycc
 #   （创世块会去重同 miner 的 coins.Genesis gas 交易：17 笔 → 4 笔；另有 13 笔被去重，故创世交易数 = 38 而非 51）
 # 与旧链总量 T 差 −44,665.85 ycc（少一票方案）；powLimitBits=0x1e1b6087
 # 硬约束 count x 100,000 < 1e9 ycc（单对 <= 9,999）；所有节点本段必须完全一致
 
 [[consensus.sub.ticket.genesis]]
-minerAddr="0xc86a8a951794f88ac61e609fb56f7aee14058953"
-returnAddr="0xac37f61dac24aefa3ec42525d46893240cc43d52"
+minerAddr="0xE70cb2082a7e848099C04687480B3a4475903B4e"
+returnAddr="0x09e2cabc004B9A3747c6C98ac7E1ea994c64c066"
 count=7500
 
 [[consensus.sub.ticket.genesis]]
-minerAddr="0xc86a8a951794f88ac61e609fb56f7aee14058953"
-returnAddr="0x046366550331a3a63a514d26fc5100dd0d32cfec"
+minerAddr="0xE70cb2082a7e848099C04687480B3a4475903B4e"
+returnAddr="0xa3145Dfbf2287eeb734Ef3F314b57525e41C4D3f"
 count=7500
 
 [[consensus.sub.ticket.genesis]]
-minerAddr="0xc86a8a951794f88ac61e609fb56f7aee14058953"
-returnAddr="0x2e3fac60e1aa3621f2874eda30eeade29c379a3b"
+minerAddr="0xE70cb2082a7e848099C04687480B3a4475903B4e"
+returnAddr="0x609BFD6F88c2C594668Ecf0a88b52F9dB1441F82"
 count=7500
 
 [[consensus.sub.ticket.genesis]]
-minerAddr="0xc86a8a951794f88ac61e609fb56f7aee14058953"
-returnAddr="0x51036ad04982f5f2400467a43922d5a8a9149fba"
+minerAddr="0xE70cb2082a7e848099C04687480B3a4475903B4e"
+returnAddr="0x1dE5C4f9375aEeAe9Db8455b8494e90D0e03EC9C"
 count=7500
 
 [[consensus.sub.ticket.genesis]]
-minerAddr="0x915a769aa5e77c3ec984a4b8213e887ed416cb0f"
-returnAddr="0x4473cfcdfd15675c5fc5903969f8b7007aa1539b"
+minerAddr="0x454d446d481fE9514da1799C4E54B8aceD06b1F2"
+returnAddr="0xEebE4a6c1D41f65609F66008bd19EDbadC5a4841"
 count=7500
 
 [[consensus.sub.ticket.genesis]]
-minerAddr="0x915a769aa5e77c3ec984a4b8213e887ed416cb0f"
-returnAddr="0x3d2720d3a443c6ead11c979c99bb68392f64dd1d"
+minerAddr="0x454d446d481fE9514da1799C4E54B8aceD06b1F2"
+returnAddr="0xAD0F2995111D0F0103B88F8cC45f96Ff2466b442"
 count=7500
 
 [[consensus.sub.ticket.genesis]]
-minerAddr="0x915a769aa5e77c3ec984a4b8213e887ed416cb0f"
-returnAddr="0x689ca550d3f722c616b89e2a39ae6d86b4303fbe"
+minerAddr="0x454d446d481fE9514da1799C4E54B8aceD06b1F2"
+returnAddr="0x0F6E903634b3440Ca39F9d350d05b4ab1A286251"
 count=7500
 
 [[consensus.sub.ticket.genesis]]
-minerAddr="0x915a769aa5e77c3ec984a4b8213e887ed416cb0f"
-returnAddr="0xff5cb1e7c65f380668ef473d69c2355a96e9744a"
+minerAddr="0x454d446d481fE9514da1799C4E54B8aceD06b1F2"
+returnAddr="0x06B9cbF50B9ab0398353813D7e623e4875c81685"
 count=7500
 
 [[consensus.sub.ticket.genesis]]
-minerAddr="0xb404bbe2392d581214508cb64c7743a08793cc82"
-returnAddr="0x957438e68b434097ce1110901959671e6c862fc8"
+minerAddr="0x7BBD2769c435964Dbf15a3C0a0Ab7439475B9c94"
+returnAddr="0x46BC49Fb85ac3B161B92276FaB98A2280C2e34fb"
 count=7500
 
 [[consensus.sub.ticket.genesis]]
-minerAddr="0xb404bbe2392d581214508cb64c7743a08793cc82"
-returnAddr="0x92c39da691ec8f72255b4587e4769ef771695464"
+minerAddr="0x7BBD2769c435964Dbf15a3C0a0Ab7439475B9c94"
+returnAddr="0x498996D9196D1346517bC510E417D713c73B1357"
 count=7500
 
 [[consensus.sub.ticket.genesis]]
-minerAddr="0xb404bbe2392d581214508cb64c7743a08793cc82"
-returnAddr="0x4b7f9bc96400142066d6f4a41d6356e52816282a"
+minerAddr="0x7BBD2769c435964Dbf15a3C0a0Ab7439475B9c94"
+returnAddr="0xAb659f71623404cDC6121Eee781abccbda921e43"
 count=7500
 
 [[consensus.sub.ticket.genesis]]
-minerAddr="0xb404bbe2392d581214508cb64c7743a08793cc82"
-returnAddr="0x384115be958e8e8481d3b6defbe6a9fde8efd43e"
+minerAddr="0x7BBD2769c435964Dbf15a3C0a0Ab7439475B9c94"
+returnAddr="0x864135B1AD03eD11BE28C52CffbC9a8C26210dd3"
 count=7500
 
 [[consensus.sub.ticket.genesis]]
-minerAddr="0xc2219a8e739dba759952bfee0d6c6ab73b112b10"
-returnAddr="0xff28ae8f012aafe1cda31d5a5506da8edc11f80d"
+minerAddr="0xe0D1D55dadaBfb121014af08B212B881b5F335C2"
+returnAddr="0x5A6fB997852Bf35a754aeCCf2c004C9736b58D7A"
 count=7500
 
 [[consensus.sub.ticket.genesis]]
-minerAddr="0xc2219a8e739dba759952bfee0d6c6ab73b112b10"
-returnAddr="0x7fa81dad1af50f3087656a6590b41ef263dd69d2"
+minerAddr="0xe0D1D55dadaBfb121014af08B212B881b5F335C2"
+returnAddr="0x31Eb6Be96417e595Cd002F27ffFC460C022C4843"
 count=7500
 
 [[consensus.sub.ticket.genesis]]
-minerAddr="0xc2219a8e739dba759952bfee0d6c6ab73b112b10"
-returnAddr="0x843efa4da2fb6bd600bdd80cc1d7de085b9bf2e9"
+minerAddr="0xe0D1D55dadaBfb121014af08B212B881b5F335C2"
+returnAddr="0x4bD6ea18069fa7e88C3C0b1BBC1e55Fbd5585330"
 count=7500
 
 [[consensus.sub.ticket.genesis]]
-minerAddr="0xc2219a8e739dba759952bfee0d6c6ab73b112b10"
-returnAddr="0x0b6d49d6ee64a5b1945a381dbb98c6eb6d6a1ed4"
+minerAddr="0xe0D1D55dadaBfb121014af08B212B881b5F335C2"
+returnAddr="0xF94505E1Ff4AE5392587014b62Bf70B4F45F1063"
 count=7500
 
 [[consensus.sub.ticket.genesis]]
-minerAddr="0xc86a8a951794f88ac61e609fb56f7aee14058953"
-returnAddr="0xf83e291246776703f174b3a0c0f3c9a04033446a"
+minerAddr="0xE70cb2082a7e848099C04687480B3a4475903B4e"
+returnAddr="0x7bc86455169a335b773874b691b1a73171c5B0d0"
 count=2564
 
 # ==================== pos33（旧链共识，已停用：fork Enable=-1） ====================
@@ -316,11 +317,15 @@ disableCheckTxAmount = true
 tokenApprs=[]
 
 [exec.sub.relay]
-genesis="0xd670b731a89c9ced148bb8134a6a056febbb8837"
+# 正式链 relay 创世地址（地址表 RGEN = /home/linj/ycc-address.md ycc22）
+genesis="0xc86324Ef06C7a59A37c893e0cf93a6c523168812"
 
 [exec.sub.manage]
+# 正式链超级管理员 3 个（地址表 SUPER1~SUPER3 = /home/linj/ycc-address.md ycc23~ycc25）
 superManager=[
-    "0x5beda714eb264b084a537a1a8e1e64fbd55ec01a",
+    "0xBA889d620e3F1320Cd1e628A8678D584A55A35fA",
+    "0x2455B48f2c6c7E1bF03115640F911D1A6E00b3D7",
+    "0xc8609F205Fb4Cef8e900c850a4C2c90481B8D848",
 ]
 #自治合约执行器名字
 autonomyExec="autonomy"
@@ -334,7 +339,8 @@ paraConsensusStopBlocks=30000
 paraCrossAssetTxHeightList=[]
 
 [exec.sub.autonomy]
-total="0x2f17404ef6384e20674f8ee9bc428c6de4a4d84a"
+# 正式链 autonomy 总量托管地址（地址表 AUTOTOTAL = /home/linj/ycc-address.md ycc26）
+total="0x1a2509eFB209475bF076F678B46EcdCf1D88FFaf"
 useBalance=false
 
 [mver.autonomy]
