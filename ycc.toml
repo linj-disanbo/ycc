@@ -105,7 +105,8 @@ keyFile="key.pem"
 [rpc.sub.eth]
 # EVM 兼容 RPC：供 MetaMask/ethers.js 等以太坊生态工具使用，
 # 底层仍是本链 EVM 执行器，不是 geth 节点。
-enable=false
+# 正式链启用（仅绑本机回环地址，对外需经反向代理）
+enable=true
 httpAddr="localhost:8547"
 httpApi=["eth", "web3", "personal", "admin", "net"]
 # websocket 绑定地址
