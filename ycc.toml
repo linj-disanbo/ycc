@@ -90,14 +90,14 @@ gossipSubHistoryGossip=2
 gossipSubHistoryLength=7
 
 [rpc]
-# RPC 安全只靠 bind 地址：只监听回环，本机之外 TCP 层连不进来；对外服务需经反向代理。
-jrpcBindAddr="localhost:9901"
-grpcBindAddr="localhost:9902"
+# RPC 安全只靠 bind 地址：只监听本地回环，本机之外 TCP 层连不进来；对外服务需经反向代理。
+jrpcBindAddr="127.0.0.1:9901"
+grpcBindAddr="127.0.0.1:9902"
 # IP 白名单：回环地址框架无条件放行，本行只对非回环生效
 whitelist=["127.0.0.1"]
-# 函数白名单 ["*"] = 全放行（JRPC 对回环调用跳过函数检查）
-jrpcFuncWhitelist=["*"]
-grpcFuncWhitelist=["*"]
+# 敏感钱包函数黑名单（与全节点参考配置一致；gRPC 全量生效，JRPC 回环跳过函数检查）
+jrpcFuncBlacklist=["SendToAddress","Lock","UnLock","SetPasswd","NewAccount","GetAccounts","MergeBalance","ImportPrivKey","WalletTransactionList","DumpPrivkey","SaveSeed","GetSeed"]
+grpcFuncBlacklist=["SendToAddress","Lock","UnLock","SetPasswd","NewAccount","GetAccounts","MergeBalance","ImportPrivKey","WalletTransactionList","DumpPrivkey","SaveSeed","GetSeed"]
 enableTLS=false
 certFile="cert.pem"
 keyFile="key.pem"
@@ -105,12 +105,12 @@ keyFile="key.pem"
 [rpc.sub.eth]
 # EVM 兼容 RPC：供 MetaMask/ethers.js 等以太坊生态工具使用，
 # 底层仍是本链 EVM 执行器，不是 geth 节点。
-# 正式链启用（仅绑本机回环地址，对外需经反向代理）
+# 正式链启用，仅监听本地回环地址（对外需经反向代理）
 enable=true
-httpAddr="localhost:8547"
+httpAddr="127.0.0.1:8547"
 httpApi=["eth", "web3", "personal", "admin", "net"]
 # websocket 绑定地址
-wsAddr="localhost:8548"
+wsAddr="127.0.0.1:8548"
 wsApi=["eth", "web3", "personal", "admin", "net"]
 # 2026-11-25 定：与上游参考配置一致 —— eth RPC 返回 RLP 交易哈希
 # 注意：上游注释建议配合 enableTxQuickIndex=false 使用；参考配置本身是 true（保持与其一致）
@@ -189,4 +189,4 @@ password=""
 namespace=""
 
 [health]
-listenAddr = "localhost:8708"
+listenAddr = "127.0.0.1:8708"
