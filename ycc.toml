@@ -1,4 +1,4 @@
-# ycc 新链节点配置（与参考配置文档按行对齐：chain33 v1.73.1 + plugin v1.76.4）
+# ycc 新链节点配置（与项目方全节点参考配置按行对齐：chain33 v1.73.1 + plugin v1.76.4）
 # 链级/共识/执行器/fork 默认值在 embedded/embedded.go（随代码发布，不可覆盖）；
 # 本文件只放节点级配置，**不得与内嵌配置同键**（MergeCfg 会 panic: rewrite defalut key）。
 Title="ycc"
@@ -32,13 +32,13 @@ callerFunction = false
 dbPath="datadir"
 dbCache=512
 batchsync=false
-# 2026-11-25 定：与上游参考配置一致 —— 不记录区块序列
+# 与项目方全节点参考配置一致：记录区块序列、不精简 localdb（全节点配置）
 # 注意：isRecordBlockSequence/enableReduceLocaldb 是"单向门"，已同步节点改值不会补历史，通常要重同步
-isRecordBlockSequence=false
+isRecordBlockSequence=true
 enableTxQuickIndex=true
 enableReExecLocal=false
-enableReduceLocaldb=true
-# 2026-11-25 定：与上游参考配置一致 —— 启用分片功能（原 true=关闭，会让 chunkblockNum/reservedBlockNum 失效）
+enableReduceLocaldb=false
+# 与项目方全节点参考配置一致 —— 启用分片功能（原 true=关闭，会让 chunkblockNum/reservedBlockNum 失效）
 disableShard=false
 # 与分片配套：从 p2pstore 拉取分片数据（仅 disableShard=false 时生效）
 enableFetchP2pstore=true
