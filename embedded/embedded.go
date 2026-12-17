@@ -128,11 +128,11 @@ enableBestBlockCmp = true
 # 配套 ForkTicketFundAddrV1=-1：每块 30 ycc
 # 冻结在该地址于 ticket 执行器下的子账户，关票时解冻，再用 coins withdraw -e ticket 提到主余额
 fundKeyAddr = "0xBA41d55589B7b9da6626a003df0b6aFe31cf5dcD"
-# 创世 122,564 票 @5s（calib -tickets 122564 -targetSec 5 解析标定）。
+# 创世 124,686 票 @5s（calib -tickets 124686 -targetSec 5 解析标定；旧链最终快照 height 158,021,998）。
 # 注：创世块会去重同 miner 的 coins.Genesis gas 交易（17 笔 → 4 笔），
-# 故铸币 = 票面 122,564×100,000 + gas 4×100,000 = 12,256,800,000 ycc（比旧链总量少 44,665.85）。
-# 旧值 0x1e528e0c 是按 40,645 票。
-powLimitBits = "0x1e1b6087"
+# 故铸币 = 票面 124,686×100,000 + gas 4×100,000 = 12,469,000,000 ycc（比旧链总量 T 少 40,927.734572）。
+# 旧值 0x1e1b6087 是按 122,564 票（中期快照 143,872,889）；0x1e528e0c 按 40,645 票。
+powLimitBits = "0x1e1ae940"
 maxTxNumber = 1500          # 单块最多交易数。必须内嵌（缺失时 MaxTxNumber=0 → 同步区块 ErrManyTx）；
 addWalletTx = false
 
@@ -171,12 +171,13 @@ fundKeyAddr = "0xBA41d55589B7b9da6626a003df0b6aFe31cf5dcD"
 genesisBlockTime=1787557086
 flushTicketInterval=3600
 
-# ==================== 创世票（17 对 / 122,564 张 / 铸币 12,256,800,000 ycc） ====================
-# 拓扑：4 组 ×(1 矿工+4 委托人)×7,500 + 收尾 1 对 2,564
+# ==================== 创世票（17 对 / 124,686 张 / 铸币 12,469,000,000 ycc） ====================
+# 拓扑：4 组 ×(1 矿工+4 委托人)×7,500 + 收尾 1 对 4,686
 # 正式地址：M1~M4 = 新生成矿工地址（私钥导入各矿机钱包）；R1~R17 = /home/linj/ycc-address.md 去重（ycc01~ycc15,ycc17,ycc18）
-# 铸币 = 票面 122,564×100,000 + 矿工 gas 4×100,000 = 12,256,800,000 ycc
+# 依据最终快照 height 158,021,998：T = 1,246,904,092,773,457,200 最小单位 = 12,469,040,927.734572 ycc
+# 铸币 = 票面 124,686×100,000 + 矿工 gas 4×100,000 = 12,469,000,000 ycc
 #   （创世块会去重同 miner 的 coins.Genesis gas 交易：17 笔 → 4 笔；另有 13 笔被去重，故创世交易数 = 38 而非 51）
-# 与旧链总量 T 差 −44,665.85 ycc（少一票方案）；powLimitBits=0x1e1b6087
+# 与旧链总量 T 差 −40,927.734572 ycc（少一票方案）；powLimitBits=0x1e1ae940
 # 硬约束 count x 100,000 < 1e9 ycc（单对 <= 9,999）；所有节点本段必须完全一致
 
 [[consensus.sub.ticket.genesis]]
@@ -262,7 +263,7 @@ count=7500
 [[consensus.sub.ticket.genesis]]
 minerAddr="0xE70cb2082a7e848099C04687480B3a4475903B4e"
 returnAddr="0x7bc86455169a335b773874b691b1a73171c5B0d0"
-count=2564
+count=4686
 
 # ==================== pos33（旧链共识，已停用：fork Enable=-1） ====================
 [consensus.sub.pos33]
