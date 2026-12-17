@@ -114,8 +114,8 @@ poolCacheSize = 102400
 [consensus]
 name="ticket"
 minerstart=true
-# TODO(正式链): 创世时间戳必须按项目方启动窗口重设（当前=旧链创世时间，仅测试占位）
-genesisBlockTime=1652797628
+# 正式链创世时间戳（2026-12-17 14:38:45 CST = 06:38:45 UTC 选定；与 [consensus.sub.ticket] 保持一致）
+genesisBlockTime=1797489525
 # 正式链共识创世地址（地址表 CGEN = /home/linj/ycc-address.md ycc21）
 genesis="0x9a94C605D32d5C6fB81cf3aBD550B2F2AC72AD44"
 minerExecs=["ticket"]
@@ -167,8 +167,8 @@ ticketPrice = 100000
 fundKeyAddr = "0xBA41d55589B7b9da6626a003df0b6aFe31cf5dcD"
 
 [consensus.sub.ticket]
-# TODO(正式链): ticket 创世时间戳同上，须与 [consensus] genesisBlockTime 一致或按启动窗口定
-genesisBlockTime=1787557086
+# 正式链创世时间戳（与 [consensus] genesisBlockTime 一致：1797489525）
+genesisBlockTime=1797489525
 flushTicketInterval=3600
 
 # ==================== 创世票（17 对 / 124,686 张 / 铸币 12,469,000,000 ycc） ====================
