@@ -223,7 +223,7 @@ dbPath = "datadir"
 defCacheSize = 128
 enableTxQuickIndex = true
 isRecordBlockSequence = false
-# 升级storedb是否重新执行localdb，bityuan主链升级不需要开启，平行链升级需要开启
+# 升级storedb是否重新执行localdb，主链升级不需要开启，平行链升级需要开启
 enableReExecLocal = false
 # 使能精简localdb
 enableReduceLocaldb = true
